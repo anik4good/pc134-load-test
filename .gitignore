@@ -1,2 +1,21 @@
+/app
+/loadtest-studio
+/node_modules
+/.vite
+/public/build
+/public/hot
+/bootstrap/ssr
+.env
+/storage/framework/air
+/storage/framework/air-queue
+/storage/*.sqlite
+/storage/*.sqlite-*
+
+# Runtime artifacts of load-test runs (regenerated per run, may contain target URLs)
+/logs/
+/reports/
+/scripts/
+
+
 .DS_Store
 /.claude/settings.local.json
