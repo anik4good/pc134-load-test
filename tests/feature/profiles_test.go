@@ -40,7 +40,7 @@ func TestProfilesCanBeCreatedWithEndpoints(t *testing.T) {
 		t.Fatalf("endpoint = %+v", ep)
 	}
 
-	client.Get("/profiles/" + itoa(profile.ID) + "/edit").AssertOK().
+	client.Get("/profiles/"+itoa(profile.ID)+"/edit").AssertOK().
 		AssertInertia("Profiles/Edit").
 		AssertProp("profile.endpoints.0.path", "/t/{{tenant_id}}/items")
 }

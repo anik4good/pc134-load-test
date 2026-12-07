@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/models"
 	"app/support/k6script"
 )
@@ -43,7 +44,20 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Profiles/Index", inertia.Props{"profiles": profiles})
+	files, err := actions.ImportFiles(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	savedSecrets := map[int64][]string{}
+	for _, p := range profiles {
+		savedSecrets[p.ID] = p.SavedSecretEnvs()
+	}
+
+	return inertia.Render("Profiles/Index", inertia.Props{
+		"profiles":     profiles,
+		"importFiles":  files,
+		"savedSecrets": savedSecrets,
+	})
 }
 
 func Create(r *web.Request) *web.Response {

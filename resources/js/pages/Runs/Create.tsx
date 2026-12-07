@@ -9,6 +9,7 @@ interface Props {
     selectedProfile: number;
     selectedSuite: string;
     from: Run | null;
+    savedSecrets: Record<number, string[]>;
 }
 
 interface RunForm {
@@ -136,7 +137,7 @@ function NumberField({
     );
 }
 
-export default function Create({ profiles, suites, selectedProfile, selectedSuite, from }: Props) {
+export default function Create({ profiles, suites, selectedProfile, selectedSuite, from, savedSecrets }: Props) {
     const initial = useMemo<RunForm>(() => {
         const profile = profiles.find((p) => p.id === (from?.profile_id ?? selectedProfile)) ?? profiles[0];
         const suite = suites.find((s) => s.name === (selectedSuite || 'smoke')) ?? suites[0];
@@ -178,6 +179,8 @@ export default function Create({ profiles, suites, selectedProfile, selectedSuit
     const endpoints = profile?.endpoints ?? [];
     const selected = endpoints.filter((e) => data.endpoint_ids.includes(e.id));
     const secrets = requiredSecrets(profile, selected, data.auth_mode);
+    const saved = (profile && savedSecrets[profile.id]) ?? [];
+    const missing = secrets.filter((s) => !saved.includes(s.env));
     const groups = useMemo(() => {
         const map = new Map<string, Endpoint[]>();
         for (const e of endpoints) {
@@ -572,10 +575,15 @@ export default function Create({ profiles, suites, selectedProfile, selectedSuit
 
                     <Section
                         title="Run secrets"
-                        hint="Passed to the k6 process environment only — never saved to the database, the script, or the report."
+                        hint="Passed to the k6 process environment only — never written to the run, the script, or the report. Saved secrets come from the profile import (encrypted with APP_KEY)."
                     >
                         {secrets.length === 0 && (
                             <p className="text-sm text-zinc-500">This selection needs no secrets.</p>
+                        )}
+                        {secrets.length > 0 && missing.length === 0 && (
+                            <p className="mb-3 text-sm text-emerald-700">
+                                ✓ All secrets are saved on this profile — nothing to enter.
+                            </p>
                         )}
                         <div className="flex flex-col gap-3">
                             {secrets.map((s) => (
@@ -588,6 +596,7 @@ export default function Create({ profiles, suites, selectedProfile, selectedSuit
                                         type={s.secret ? 'password' : 'text'}
                                         autoComplete="off"
                                         className="input font-mono"
+                                        placeholder={saved.includes(s.env) ? 'saved — leave blank to use it' : ''}
                                         value={data.secrets[s.env] ?? ''}
                                         onChange={(e) =>
                                             setData('secrets', { ...data.secrets, [s.env]: e.target.value })

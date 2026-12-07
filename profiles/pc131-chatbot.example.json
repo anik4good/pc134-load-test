@@ -1,0 +1,32 @@
+{
+  "name": "pc131-chatbot",
+  "description": "pc131 SiteAgent chatbot on the Proxmox homelab (Docker LXC behind Nginx Proxy Manager). Always test the local NPM hostname — never the public Cloudflare domain. No endpoint here calls the LLM: widget chat (POST /api/widget/{token}/chat) is left out on purpose — it is rate limited to 20 msgs/min per IP per agent and calls the LLM, so testing it needs a dedicated test agent and a fake LLM in the pc131-chatbot repo.",
+  "base_url": "https://chatbot.local.root2tech.com",
+  "auth": {
+    "mode": "login",
+    "loginMethod": "POST",
+    "loginPath": "/api/auth/login",
+    "loginBody": "{\"email\": \"{{email}}\", \"password\": \"{{password}}\"}",
+    "loginTokenKey": "access_token",
+    "loginPrefix": "Bearer "
+  },
+  "variables": ["widget_token"],
+  "secrets": {
+    "email": "",
+    "password": "",
+    "widget_token": ""
+  },
+  "endpoints": [
+    { "method": "GET", "path": "/healthz", "auth": "none", "group": "Public", "description": "API health" },
+    { "method": "GET", "path": "/api/widget/{{widget_token}}/config", "auth": "none", "group": "Widget", "description": "widget bootstrap (token lookup + agent settings, no LLM)" },
+    { "method": "GET", "path": "/api/auth/me", "auth": "inherit", "group": "Merchant dashboard", "description": "signed-in merchant" },
+    { "method": "GET", "path": "/api/companies/me", "auth": "inherit", "group": "Merchant dashboard", "description": "own tenant" },
+    { "method": "GET", "path": "/api/company/overview", "auth": "inherit", "group": "Merchant dashboard", "description": "dashboard overview" },
+    { "method": "GET", "path": "/api/analytics/summary", "auth": "inherit", "group": "Merchant dashboard", "description": "analytics summary" },
+    { "method": "GET", "path": "/api/agents", "auth": "inherit", "group": "Merchant dashboard", "description": "agent list" },
+    { "method": "GET", "path": "/api/conversations", "auth": "inherit", "group": "Merchant dashboard", "description": "inbox list" },
+    { "method": "GET", "path": "/api/leads", "auth": "inherit", "group": "Merchant dashboard", "description": "leads list" },
+    { "method": "GET", "path": "/api/notifications", "auth": "inherit", "group": "Merchant dashboard", "description": "notification feed" },
+    { "method": "GET", "path": "/api/kb", "auth": "inherit", "group": "Merchant dashboard", "description": "knowledge base items" }
+  ]
+}
