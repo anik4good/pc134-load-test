@@ -72,6 +72,11 @@ func Create(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	savedSecrets := map[int64][]string{}
+	for _, p := range profiles {
+		savedSecrets[p.ID] = p.SavedSecretEnvs()
+	}
+
 	var from *models.Run
 	if q.From > 0 {
 		prev, err := model.Find[models.Run](r, q.From)
@@ -87,6 +92,7 @@ func Create(r *web.Request) *web.Response {
 		"selectedProfile": q.Profile,
 		"selectedSuite":   q.Suite,
 		"from":            from,
+		"savedSecrets":    savedSecrets,
 	})
 }
 
@@ -119,6 +125,9 @@ func Store(r *web.Request) *web.Response {
 	secrets := vault.Secrets{}
 	for _, s := range actions.RequiredSecrets(cfg) {
 		v := strings.TrimSpace(form.Secrets[s.Env])
+		if v == "" {
+			v = profile.SavedSecret(s.Env)
+		}
 		if v == "" {
 			return web.Invalid("secrets."+s.Env, s.Label+" is required for this run.")
 		}

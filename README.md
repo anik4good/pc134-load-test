@@ -127,10 +127,33 @@ Options: `--suite` (smoke, load, stress, soak), `--group`, `--endpoints=1,2,3`,
 130 (Ctrl+C — k6 is stopped) or 1.
 
 Secrets come from the environment — `EMAIL`, `PASSWORD`, `AUTH_TOKEN`,
-`LT_VAR_<NAME>` (e.g. `LT_VAR_WIDGET_TOKEN`) — or are prompted for without
-echo. Avoid passing them as flags (they would show up in `ps` and shell history).
+`LT_VAR_<NAME>` (e.g. `LT_VAR_WIDGET_TOKEN`) — then the profile's saved
+secrets (see below), or are prompted for without echo. Avoid passing them as flags (they would show up in `ps` and shell history).
 
 ---
+
+## Import a profile with its secrets (one click)
+
+To start runs without typing anything, put a profile file in `profiles/`:
+
+```sh
+cp profiles/pc131-chatbot.example.json profiles/pc131-chatbot.json
+# fill in "secrets": email, password, widget_token
+```
+
+Then **Profiles → Import pc131-chatbot.json** (or `laravel loadtest:import`).
+The import creates the profile or replaces it by name — settings, the whole
+endpoint list and the saved secrets; run history is kept. On *New test* the
+secret fields then show "saved" and can stay empty (typing a value overrides
+it for that run).
+
+- `profiles/*.json` is gitignored; only `*.example.json` is committed.
+- Secret keys: `email`, `password`, `token` (static Authorization header) or
+  any of the profile's `variables`.
+- Saved secrets are stored **encrypted with `APP_KEY`** in the `profiles`
+  table and are never sent to the browser. If `APP_KEY` changes, re-import.
+- Each run still gets them only through the in-memory vault and the k6
+  process env — never in the run row, script, log or report.
 
 ## Seeded profiles
 
@@ -138,18 +161,19 @@ echo. Avoid passing them as flags (they would show up in `ps` and shell history)
 |---|---|---|
 | `loadtest-studio` | `http://localhost:8018` | the studio's own `/up` — safe demo target |
 | `vuexy-go` | `http://127.0.0.1:8017` | the old stdlib studio's default catalog: Vuexy Go starter's safe READ routes (JWT login via `/api/v1/login`; web pages need session auth). Login throttle: 10 attempts / 5 min. |
-| `pc131-chatbot` | `https://chatbot.local.root2tech.com` | pc131 SiteAgent (FastAPI behind Nginx Proxy Manager on the homelab): `/healthz`, widget config + chat, merchant reads (`/api/auth/me`, overview, analytics, agents, conversations, leads, notifications, kb). |
+| `pc131-chatbot` | `https://chatbot.local.root2tech.com` | pc131 SiteAgent (FastAPI behind Nginx Proxy Manager on the homelab): `/healthz`, widget config, merchant reads (`/api/auth/me`, overview, analytics, agents, conversations, leads, notifications, kb). |
 
 **pc131-chatbot:**
 - Always test through the local Nginx Proxy Manager hostname above, **never
   the public Cloudflare domain**.
 - The widget token (`widget_token`) and the merchant login are entered at run
   time and are never seeded.
-- Widget chat (`POST /api/widget/{token}/chat`) is rate limited to **20
-  msgs/min per IP per agent** and calls the LLM. k6 runs from one IP, so a
-  real capacity test needs a dedicated test agent with a higher limit and a
-  fake LLM — that work belongs in the pc131-chatbot repo. Until then, keep chat
-  out of load/stress runs (it is not pre-selected).
+- **No endpoint calls the LLM.** Every endpoint is a GET (health, widget
+  config, merchant reads); checked against the pc131 backend, none of them
+  reaches the LLM or embeddings. Widget chat (`POST /api/widget/{token}/chat`)
+  is left out on purpose: it calls the LLM and is rate limited to **20
+  msgs/min per IP per agent**, so testing it needs a dedicated test agent and a
+  fake LLM — that work belongs in the pc131-chatbot repo.
 
 Re-running `laravel db:seed` only adds missing profiles; it never overwrites
 edits.
@@ -165,10 +189,12 @@ disposable test data — every hit replays the body.
   `SERVER_HOST` even if `.env` says otherwise. It can generate load against
   any URL — only point it at machines you own. If you ever expose it, put
   authentication in front.
-- Passwords, tokens and run variables are never written to the database,
-  scripts, logs or reports — only to the k6 process environment.
-- Do not commit `.env`, `storage/database.sqlite`, `logs/`, `reports/` or
-  `scripts/` (all gitignored). Reports contain target URLs and response timings.
+- Passwords, tokens and run variables are never written to runs, scripts,
+  logs or reports — only to the k6 process environment. The only place they
+  are kept is a profile's saved secrets, encrypted with `APP_KEY`, when you
+  import a profile file.
+- Do not commit `.env`, `storage/database.sqlite`, `profiles/*.json`,
+  `logs/`, `reports/` or `scripts/` (all gitignored). Reports contain target URLs and response timings.
 
 ---
 
@@ -209,8 +235,9 @@ The binary needs `public/` and `storage/` beside it (or `APP_BASE_PATH`), plus
 pc134-load-test/
 ├── actions/            NewRun / RunConfig / ExecuteRun / RequestCancel, suites
 ├── jobs/               RunLoadTest (queued job: secrets from vault → ExecuteRun)
-├── commands/           loadtest:run
-├── handlers/           dashboard, runs, runcancellations, runartifacts, profiles, endpoints, vaultsecrets
+├── commands/           loadtest:run, loadtest:import
+├── profiles/           profile import files (*.example.json committed, the rest gitignored)
+├── handlers/           dashboard, runs, runcancellations, runartifacts, profiles, profileimports, endpoints, vaultsecrets
 ├── models/             Profile, Endpoint, Run
 ├── database/           migrations + profile seeders
 ├── support/k6script/   k6 script generator (ported from the stdlib studio, with tests)

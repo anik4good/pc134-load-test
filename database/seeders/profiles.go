@@ -17,7 +17,7 @@ type seedProfile struct {
 
 // profiles seeds the example projects under test. Secrets (credentials,
 // tokens, the chatbot's widget token) are never seeded: they are entered when
-// a run starts. Existing profiles are left alone, so re-seeding keeps edits.
+// a run starts, or saved by importing a profile file from profiles/. Existing profiles are left alone, so re-seeding keeps edits.
 func profiles(ctx context.Context) error {
 	for _, seed := range []seedProfile{selfProfile(), vuexyProfile(), chatbotProfile()} {
 		exists, err := model.Query[models.Profile]().WhereEq("name", seed.profile.Name).Exists(ctx)
@@ -116,7 +116,7 @@ func vuexyProfile() seedProfile {
 
 // chatbotProfile targets the pc131 SiteAgent stack on the homelab (FastAPI
 // behind Nginx Proxy Manager). Paths verified against backend/main.py and the
-// widget/auth routers.
+// widget/auth routers. Every endpoint is a GET that never reaches the LLM.
 func chatbotProfile() seedProfile {
 	merchant := func(path, desc string) models.Endpoint {
 		return models.Endpoint{Method: "GET", Path: path, Auth: "inherit", Group: "Merchant dashboard", Description: desc}
@@ -126,8 +126,9 @@ func chatbotProfile() seedProfile {
 			Name: "pc131-chatbot",
 			Description: "pc131 SiteAgent chatbot on the Proxmox homelab (Docker LXC behind Nginx Proxy Manager). " +
 				"Always test the local NPM hostname — never the public Cloudflare domain. " +
-				"Widget chat is rate limited to 20 msgs/min per IP per agent (and calls the LLM), so a real capacity test " +
-				"needs a dedicated test agent with a higher limit and a fake LLM; that lives in the pc131-chatbot repo. " +
+				"No endpoint here calls the LLM: widget chat (POST /api/widget/{token}/chat) is left out on purpose — it is " +
+				"rate limited to 20 msgs/min per IP per agent and calls the LLM, so testing it needs a dedicated test agent " +
+				"and a fake LLM in the pc131-chatbot repo. " +
 				"widget_token and the merchant login are entered at run time.",
 			BaseURL: "https://chatbot.local.root2tech.com",
 			Auth: db.JSON[k6script.Auth]{V: k6script.Auth{
@@ -143,11 +144,6 @@ func chatbotProfile() seedProfile {
 		endpoints: []models.Endpoint{
 			{Method: "GET", Path: "/healthz", Auth: "none", Group: "Public", Description: "API health"},
 			{Method: "GET", Path: "/api/widget/{{widget_token}}/config", Auth: "none", Group: "Widget", Description: "widget bootstrap (token lookup + agent settings)"},
-			{
-				Method: "POST", Path: "/api/widget/{{widget_token}}/chat", Auth: "none", Group: "Widget",
-				Body:        `{"message": "Load test message {{iter}}", "visitor_id": "lt-{{vu}}"}`,
-				Description: "widget chat (SSE, hits the LLM; 20 msgs/min per IP per agent)",
-			},
 			merchant("/api/auth/me", "signed-in merchant"),
 			merchant("/api/companies/me", "own tenant"),
 			merchant("/api/company/overview", "dashboard overview"),

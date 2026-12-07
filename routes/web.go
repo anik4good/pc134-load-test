@@ -9,6 +9,7 @@ import (
 
 	"app/handlers/dashboard"
 	"app/handlers/endpoints"
+	"app/handlers/profileimports"
 	"app/handlers/profiles"
 	"app/handlers/runartifacts"
 	"app/handlers/runcancellations"
@@ -32,6 +33,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/profiles/{profile}/edit", profiles.Edit).Name("profiles.edit")
 	route.Put("/profiles/{profile}", profiles.Update).Name("profiles.update")
 	route.Delete("/profiles/{profile}", profiles.Destroy).Name("profiles.destroy")
+	route.Post("/profile-imports", profileimports.Store).Name("profile-imports.store")
 
 	route.Post("/profiles/{profile}/endpoints", endpoints.Store).Name("endpoints.store")
 	route.Put("/endpoints/{endpoint}", endpoints.Update).Name("endpoints.update")

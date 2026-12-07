@@ -18,8 +18,8 @@ import (
 )
 
 // LoadtestRun runs a profile's suite in the foreground and streams k6's output.
-// Secrets come from the environment (EMAIL, PASSWORD, AUTH_TOKEN, LT_VAR_<NAME>)
-// or are asked for without echo; they are never stored.
+// Secrets come from the environment (EMAIL, PASSWORD, AUTH_TOKEN, LT_VAR_<NAME>),
+// then the profile's saved secrets, or are asked for without echo.
 type LoadtestRun struct {
 	profile    string
 	suite      string
@@ -80,6 +80,9 @@ func (l *LoadtestRun) Run(ctx context.Context, c *console.Console) error {
 	secrets := vault.Secrets{}
 	for _, s := range actions.RequiredSecrets(cfg) {
 		v := os.Getenv(s.Env)
+		if v == "" {
+			v = profile.SavedSecret(s.Env)
+		}
 		if v == "" {
 			if v, err = c.Secret(ctx, s.Label+" ("+s.Env+")", console.Required()); err != nil {
 				return err
