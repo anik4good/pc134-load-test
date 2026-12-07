@@ -1,0 +1,42 @@
+{{define "body"}}
+<h1>Endpoint catalog</h1>
+<p class="hint">These are the endpoints offered in the "New test" picker. Auth <code>inherit</code> = use the run's
+authentication (token / login request / session — see the Authentication section of the form), <code>none</code> =
+always public. Write/mutation endpoints are not seeded — add them only against disposable test data.</p>
+
+<form method="post" action="/catalog">
+  <table class="eps" id="catalog-table">
+    <tr><th>Method</th><th>Path</th><th>Auth</th><th>Expect</th><th>Weight</th><th>Group</th><th>Note</th><th>Del</th></tr>
+    {{range $i, $ep := .Payload}}
+    <tr>
+      <td><select name="ep_method"><option {{if eq $ep.Method "GET"}}selected{{end}}>GET</option><option {{if eq $ep.Method "POST"}}selected{{end}}>POST</option><option {{if eq $ep.Method "PUT"}}selected{{end}}>PUT</option><option {{if eq $ep.Method "PATCH"}}selected{{end}}>PATCH</option><option {{if eq $ep.Method "DELETE"}}selected{{end}}>DELETE</option></select></td>
+      <td><input type="text" name="ep_path" value="{{$ep.Path}}"></td>
+      <td><select name="ep_auth"><option value="inherit" {{if ne $ep.Auth "none"}}selected{{end}}>inherit</option><option value="none" {{if eq $ep.Auth "none"}}selected{{end}}>none</option></select></td>
+      <td><input type="number" name="ep_expect" value="{{$ep.Expect}}" class="tiny"></td>
+      <td><input type="number" name="ep_weight" value="{{$ep.Weight}}" min="1" max="50" class="tiny"></td>
+      <td><input type="text" name="ep_group" value="{{$ep.Group}}" class="group"></td>
+      <td><input type="text" name="ep_desc" value="{{$ep.Desc}}"></td>
+      <td><input type="checkbox" name="ep_del" value="{{$i}}"></td>
+    </tr>
+    <tr class="hidden-fields"><td colspan="8"><input type="hidden" name="ep_body" value="{{$ep.Body}}"></td></tr>
+    {{end}}
+  </table>
+  <div class="row gap">
+    <button type="button" class="btn" id="add-endpoint">＋ Add endpoint</button>
+    <button class="btn primary" type="submit">Save catalog</button>
+  </div>
+  <template id="new-row-template">
+    <tr>
+      <td><select name="ep_method"><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option></select></td>
+      <td><input type="text" name="ep_path" placeholder="/api/v1/..."></td>
+      <td><select name="ep_auth"><option value="inherit">inherit</option><option value="none">none</option></select></td>
+      <td><input type="number" name="ep_expect" value="200" class="tiny"></td>
+      <td><input type="number" name="ep_weight" value="1" min="1" max="50" class="tiny"></td>
+      <td><input type="text" name="ep_group" value="Custom" class="group"></td>
+      <td><input type="text" name="ep_desc"></td>
+      <td></td>
+    </tr>
+    <tr class="hidden-fields"><td colspan="8"><input type="hidden" name="ep_body" value=""></td></tr>
+  </template>
+</form>
+{{end}}

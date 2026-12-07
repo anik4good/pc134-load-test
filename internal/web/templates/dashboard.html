@@ -1,0 +1,48 @@
+{{define "body"}}
+{{$active := .Active}}
+{{if $active}}
+<div class="active-banner" data-run-id="{{$active.ID}}" data-run-status="{{$active.Status}}">
+  <div style="flex:1">
+    <strong>Test running:</strong> #{{$active.ID}} {{$active.Config.Name}}
+    <span class="chip run">running · <span class="elapsed">0s</span></span>
+    <div class="progress slim"><div class="progress-fill" style="width:0%"></div></div>
+    <div class="progress-meta"><span class="progress-label">starting…</span></div>
+  </div>
+  <div class="row gap">
+    <a class="btn" href="/runs/{{$active.ID}}">Open live view</a>
+    <form method="post" action="/runs/{{$active.ID}}/cancel" class="inline">
+      <button class="btn danger" type="submit">Cancel</button>
+    </form>
+  </div>
+</div>
+{{end}}
+
+{{if not .K6}}
+<div class="flash flash-err">k6 was not found on PATH. Install it with <code>brew install k6</code> or start the UI with <code>-k6 /path/to/k6</code>.</div>
+{{end}}
+
+<section class="hero">
+  <div>
+    <h1>Load test your API with k6 — from a browser.</h1>
+    <p>Pick endpoints from the catalog or use a bundled suite, set the load profile, and get a saved HTML report for every run.</p>
+  </div>
+  <a class="btn primary big" href="/run/new">＋ New test</a>
+</section>
+
+<h2>Quick suites</h2>
+<div class="cards presets">
+  {{range .Payload.Presets}}
+  <form method="post" action="/run/new" class="card preset">
+    <input type="hidden" name="mode" value="preset">
+    <input type="hidden" name="preset" value="{{.ID}}">
+    <input type="hidden" name="name" value="{{.Name}} suite">
+    <strong>{{.Name}}</strong>
+    <p>{{.Desc}}</p>
+    <button class="btn" type="submit">Run now →</button>
+  </form>
+  {{end}}
+</div>
+
+<h2>Recent runs</h2>
+{{template "runs-table" .Payload.Runs}}
+{{end}}

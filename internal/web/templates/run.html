@@ -1,0 +1,60 @@
+{{define "body"}}
+{{$run := .Payload.Run}}
+<div class="run-head" data-run-id="{{$run.ID}}" data-run-status="{{$run.Status}}">
+  <div>
+    <h1>Run #{{$run.ID}} — {{$run.Config.Name}}
+      <span class="chip {{chip $run.Status}}">{{$run.Status}}</span>
+    </h1>
+    <p class="meta">
+      {{if eq $run.Config.Mode "preset"}}bundled suite · {{$run.Config.Preset}}{{else}}custom · {{$run.Config.Scenario.Executor}}{{end}}
+      · target <code>{{$run.Config.BaseURL}}</code>
+      {{if $run.StartedAt}}· started {{$run.StartedAt.Format "2006-01-02 15:04:05"}} · wall <span class="elapsed">{{$run.ElapsedStr}}</span>{{end}}
+      {{if $run.Error}}· <span class="err">{{$run.Error}}</span>{{end}}
+    </p>
+  </div>
+  <div class="row gap">
+    {{if or (eq $run.Status "running") (eq $run.Status "pending")}}
+    <form method="post" action="/runs/{{$run.ID}}/cancel" class="inline">
+      <button class="btn danger" type="submit">■ Cancel</button>
+    </form>
+    {{end}}
+    {{if or (eq $run.Status "completed") (eq $run.Status "breached")}}
+    <a class="btn primary" href="/reports/run-{{$run.ID}}.html">HTML report ↗</a>
+    {{end}}
+    <a class="btn" href="/run/new?from={{$run.ID}}">Re-run…</a>
+    <a class="btn" href="/runs/{{$run.ID}}/script">k6 script</a>
+    <a class="btn" href="/runs/{{$run.ID}}/log">Full log</a>
+  </div>
+</div>
+
+{{if $run.Config.HasPassword}}<p class="hint">A password was provided for this run (stored in memory only, never on disk).</p>{{end}}
+
+{{if eq $run.Status "failed"}}
+<div class="flash flash-err">
+  k6 crashed before finishing — the real reason is at the <b>bottom of the log</b> below
+  (lines starting with <code>level=error</code>). Common causes:
+  <ul class="tight">
+    <li>a bundled suite (smoke/api/web/stress) pointed at a <b>non-Go-app target</b> — those presets hardcode the Go app's <code>/api/v1/login</code> + CSRF login contract; use <b>New test → Custom endpoints</b> for other apps;</li>
+    <li>wrong credentials, or the target is unreachable / returned 404 or 5xx during setup.</li>
+  </ul>
+</div>
+{{end}}
+{{if eq $run.Status "breached"}}
+<div class="flash flash-err">The test ran fine but <b>missed its thresholds</b> — see the Thresholds table in the report below.</div>
+{{end}}
+
+{{if and (or (eq $run.Status "completed") (eq $run.Status "breached")) .Payload.ReportExists}}
+<h2>Report</h2>
+<iframe class="report" src="/reports/run-{{$run.ID}}.html"></iframe>
+{{else if or (eq $run.Status "running") (eq $run.Status "pending")}}
+<div class="progress-wrap" id="progress-box">
+  <div class="progress"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+  <div class="progress-meta"><span id="progress-label">starting…</span><span class="elapsed">{{$run.ElapsedStr}}</span></div>
+</div>
+<h2>Live output</h2>
+<pre class="log" id="live-log">{{.Payload.LogTail}}</pre>
+{{else}}
+<h2>k6 output</h2>
+<pre class="log">{{.Payload.LogTail}}</pre>
+{{end}}
+{{end}}

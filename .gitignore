@@ -1,0 +1,7 @@
+# Runtime artifacts of the LoadTest Studio UI (regenerated per run)
+/data/
+/logs/
+/reports/
+/scripts/
+/bin/
+.env
