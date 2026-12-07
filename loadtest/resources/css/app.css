@@ -1,0 +1,39 @@
+@import 'tailwindcss';
+
+@source '../js';
+
+@source not '../../storage';
+@source not '../../reports';
+
+@theme {
+    --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+@utility card {
+    @apply rounded-lg border border-zinc-200 bg-white;
+}
+
+@utility btn-primary {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 bg-zinc-900 text-white hover:bg-zinc-700;
+}
+
+@utility btn-secondary {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 border border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50;
+}
+
+@utility btn-danger {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 border border-red-200 bg-white text-red-700 hover:bg-red-50;
+}
+
+@utility input {
+    @apply w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-500 focus:ring-2 focus:ring-zinc-200 focus:outline-none;
+}
+
+@utility label {
+    @apply mb-1 block text-xs font-medium tracking-wide text-zinc-600 uppercase;
+}
+
+@utility field-error {
+    @apply mt-1 text-xs text-red-600;
+}
